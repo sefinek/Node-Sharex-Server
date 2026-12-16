@@ -1,6 +1,6 @@
 {
   "name": "node-sharex-server",
-  "version": "2.2.0+20261122",
+  "version": "2.2.0+20261216",
   "private": true,
   "description": "Node.js project for hosting screenshots captured with ShareX.",
   "homepage": "https://github.com/sefinek/Node-Sharex-Servert",
@@ -23,12 +23,12 @@
   },
   "dependencies": {
     "cors": "^2.8.6",
-    "helmet": "^8.3.0",
+    "helmet": "^9.0.0",
     "morgan": "^1.12.1",
     "serve-static": "^2.2.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "globals": "^17.14.0"
+    "globals": "^17.15.0"
   }
 }

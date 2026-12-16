@@ -1,7 +1,9 @@
 const morgan = require('morgan');
+const maskUrl = require('./maskUrl.js');
 
 morgan.token('real-ip', req => req.clientRealIP || req.socket.remoteAddress);
 
-morgan.token('route', req => req.url?.split(/[?#]/, 1)[0] || '-');
+morgan.token('safe-url', req => maskUrl(morgan.url(req)));
+morgan.token('safe-referrer', req => maskUrl(morgan.referrer(req)));
 
-module.exports = morgan('[:status :method :response-time ms] :route :user-agent :real-ip ":referrer"');
+module.exports = morgan('[:status :method :response-time ms] :safe-url :user-agent :real-ip ":safe-referrer"');
