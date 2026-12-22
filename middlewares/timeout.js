@@ -1,35 +1,34 @@
-const validateTimeout = timeout => {
-	if (!Number.isInteger(timeout) || timeout <= 0) throw new Error('timeout must be a positive integer');
-};
+const LATE_METHODS = ['setHeader', 'setHeaders', 'appendHeader', 'removeHeader', 'write', 'end', 'sendFile'];
 
-module.exports = ({ timeout, onTimeout } = {}) => {
-	if (timeout !== undefined) validateTimeout(timeout);
-	if (onTimeout && typeof onTimeout !== 'function') throw new Error('onTimeout must be a function');
+// `ms` counts time without traffic on the socket, so an upload in progress is not cut off.
+// Used again on a route it overrides the global limit, and without `onTimeout` the global handler stays.
+module.exports = ({ ms, onTimeout }) => (req, res, next) => {
+	if (onTimeout) {
+		// Shadows Node's own `req.signal`, which does not abort on the timeout
+		const controller = new AbortController();
+		Object.defineProperty(req, 'signal', { value: controller.signal, configurable: true });
+		res.once('close', () => {
+			if (!res.writableFinished) controller.abort(new Error('Client disconnected'));
+		});
 
-	return (req, res, next) => {
-		if (!timeout) return next();
+		res.removeAllListeners('timeout');
+		res.on('timeout', () => {
+			if (res.headersSent) return;
+			controller.abort(new Error('Request timed out'));
 
-		let timedOut = false;
+			// A handler that finishes after the timeout would otherwise write to a closed response
+			const { end } = res;
+			res.end = (...args) => {
+				const result = end.apply(res, args);
+				for (const method of LATE_METHODS) res[method] = () => res;
+				return result;
+			};
 
-		const timer = setTimeout(() => {
-			if (timedOut || res.headersSent) return;
-			timedOut = true;
+			res.setHeader('Connection', 'close');
+			onTimeout(req, res);
+		});
+	}
 
-			try {
-				onTimeout?.(req, res);
-			} catch (err) {
-				console.error('onTimeout error:', err);
-			}
-		}, timeout);
-
-		const clearTimer = () => {
-			if (timedOut) return;
-			clearTimeout(timer);
-		};
-
-		res.once('finish', clearTimer);
-		res.once('close', clearTimer);
-
-		next();
-	};
+	res.setTimeout(ms);
+	next();
 };

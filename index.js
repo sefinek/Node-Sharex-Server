@@ -22,7 +22,7 @@ const middlewares = [
 	helmet({ crossOriginResourcePolicy: false }),
 	morgan,
 	NODE_ENV === 'production' && rateLimit,
-	timeout({ timeout: 8000, onTimeout }),
+	timeout({ ms: 8000, onTimeout }),
 ].filter(Boolean);
 
 const runMiddleware = (mw, req, res) => new Promise((resolve, reject) => mw(req, res, err => (err ? reject(err) : resolve())));
